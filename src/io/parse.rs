@@ -15,7 +15,7 @@ use nom::character::complete::digit1;
 use nom::combinator::{all_consuming, eof, opt};
 use nom::number::complete::double;
 use nom::sequence::{pair, preceded, terminated, tuple};
-use nom::AsChar;
+use nom::{AsChar, Parser};
 use std::fmt::{Display, Formatter};
 use std::str::{from_utf8, from_utf8_unchecked};
 
@@ -342,7 +342,8 @@ fn token_datetime(input: KSpan<'_>) -> KTokenResult<'_, NaiveDateTime> {
 
 #[inline(always)]
 fn token_duration(input: KSpan<'_>) -> KTokenResult<'_, Duration> {
-    let (_, (_, day, time)) = all_consuming(tuple((
+    let (_, (negative, _, day, time)) = all_consuming(tuple((
+        opt(byte(b'-')).map(|opt| opt.is_some()),
         byte(b'P'),
         // these do not occur?
         //opt(terminated(token_datepart, byte(b'Y'))),
@@ -389,6 +390,10 @@ fn token_duration(input: KSpan<'_>) -> KTokenResult<'_, Duration> {
                 result += Duration::nanoseconds(nanos);
             }
         }
+    }
+
+    if negative {
+        result = -result;
     }
 
     Ok(result)
